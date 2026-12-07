@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>꼬마 지휘자</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-BiTuCuj8.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DSnQx8TA.css">
+  </head>
+  <body data-mode="start">
+    <main id="stage" class="stage">
+      <div class="stage-bg"></div>
+      <div class="stage-vignette"></div>
+      <div class="stage-glow"></div>
+
+      <header class="lab-title">
+        <strong>꼬마 지휘자</strong> <span>Little Maestro</span>
+      </header>
+
+      <!-- 웹캠 미리보기 + 인식 상태 -->
+      <section class="cam-box" id="camBox">
+        <div class="cam-mirror" id="camMirror">
+          <video id="video" playsinline muted></video>
+          <canvas id="camOverlay"></canvas>
+        </div>
+        <div class="cam-badge" id="camBadge">카메라 꺼짐</div>
+      </section>
+
+      <!-- 플레이 중 정보 -->
+      <section class="hud" id="hud" hidden>
+        <div class="hud-score"><span>SCORE</span><b data-hud="score">0</b></div>
+        <div class="hud-song">
+          <div class="hud-title" data-hud="title"></div>
+          <div class="hud-bar"><i data-hud="bar"></i></div>
+          <div class="hud-counts" data-hud="counts"></div>
+        </div>
+        <div class="hud-feed" data-hud="feed">
+          <div class="hud-combo" data-hud="combo"></div>
+          <div class="hud-last" data-hud="last"></div>
+          <div class="hud-history" data-hud="history"></div>
+        </div>
+        <div class="hud-ready" data-hud="ready">화살표가 선에 닿을 때 지휘하세요!</div>
+        <div class="hud-error" data-hud="error" hidden></div>
+        <button class="hud-quit" id="btnQuit">그만하기</button>
+      </section>
+
+      <!-- 실험실 (개발용): 손 인식 상태 -->
+      <aside class="panel lab-only" id="panel">
+        <h3>손 인식 상태</h3>
+        <dl>
+          <dt>카메라</dt><dd id="sCamera">-</dd>
+          <dt>인식 모델</dt><dd id="sModel">-</dd>
+          <dt>인식 속도</dt><dd id="sFps">-</dd>
+          <dt>감지된 손</dt><dd id="sHands">-</dd>
+          <dt>오른손 추적</dt><dd id="sRight">-</dd>
+          <dt>손목 (원본)</dt><dd id="sRaw">-</dd>
+          <dt>손목 (스무딩)</dt><dd id="sSmooth">-</dd>
+        </dl>
+        <h3>보정</h3>
+        <label class="chk"><input type="checkbox" id="optSwap" /> 왼손/오른손 라벨 반전</label>
+        <label class="chk"><input type="checkbox" id="optMirror" checked /> 거울 모드 (좌우 반전)</label>
+        <label class="chk"><input type="checkbox" id="optMouse" /> 마우스로 테스트 (개발용)</label>
+        <p class="hint">오른손을 들었는데 <b>오른손 추적</b>이 "아니오"이고 감지된 손이 Left로 나오면 라벨 반전을 켜 주세요.</p>
+      </aside>
+
+      <!-- 실험실: 방향 판정 테스트 -->
+      <section class="judge-zone lab-only">
+        <div class="lab-ring" id="ring" hidden></div>
+        <img class="lab-arrow" id="arrow" alt="" hidden />
+        <div class="judge-text" id="judgeText"></div>
+        <div class="judge-label" id="judgeLabel"></div>
+        <div class="judge-detail" id="judgeDetail"></div>
+      </section>
+
+      <div class="rhythm-hud lab-only" id="rhythmHud" hidden></div>
+
+      <footer class="test-bar lab-only">
+        <span class="test-title">방향 판정 테스트</span>
+        <button data-mode="RANDOM">랜덤</button>
+        <button data-mode="DOWN">↓ 아래</button>
+        <button data-mode="UP">↑ 위</button>
+        <button data-mode="DOWN_LEFT">↙ 왼쪽 아래</button>
+        <button data-mode="DOWN_RIGHT">↘ 오른쪽 아래</button>
+        <button data-mode="STOP" class="ghost">정지</button>
+        <span class="sep"></span>
+        <button data-mode="RHYTHM" class="rhythm-btn">▶ 박자 테스트</button>
+        <span class="test-stats" id="testStats"></span>
+      </footer>
+
+      <button class="lab-toggle" id="btnLab">실험실</button>
+
+      <!-- 곡 선택 -->
+      <section class="select-screen" id="selectScreen" hidden>
+        <h2>오늘 지휘할 곡을 골라요</h2>
+        <p class="select-sub">곡과 난이도를 고르면 시작해요. 화살표가 선에 닿는 순간 손을 휘두르세요!</p>
+        <div class="song-list" id="songList"></div>
+        <button class="replay-tutorial" id="btnTutorial">손 동작 다시 보기</button>
+      </section>
+
+      <!-- 동작 안내 팝업 -->
+      <section class="tutorial" id="tutorial" hidden>
+        <div class="t-card" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+          <button class="t-close" data-t="close" aria-label="닫기">×</button>
+          <p class="t-intro" data-t="intro"></p>
+          <div class="t-head">
+            <img class="t-arrow" data-t="arrow" alt="" />
+            <h2 id="tTitle" data-t="title"></h2>
+          </div>
+          <div class="t-demo" data-t="demo">
+            <div class="t-line"></div>
+            <div class="t-trail"></div>
+            <div class="t-start"></div>
+            <div class="t-now">지금!</div>
+            <div class="t-handwrap">
+              <img class="t-baton" src="./images/baton.png" alt="" />
+              <img class="t-hand" src="./images/hand.png" alt="지휘자 손" />
+            </div>
+          </div>
+          <p class="t-body" data-t="body"></p>
+          <p class="t-tip">한 번 휘두른 뒤에는 손을 가운데로 돌려서 다음 화살표를 준비해요.</p>
+          <div class="t-dots" data-t="dots"></div>
+          <div class="t-nav">
+            <button data-t="prev">이전</button>
+            <span data-t="page"></span>
+            <button data-t="next" class="primary">다음</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 결과 (3인칭) -->
+      <section class="result" id="result" hidden>
+        <div class="r-audience"></div>
+        <div class="r-lights"></div>
+        <canvas class="confetti"></canvas>
+        <div class="r-content">
+          <img class="r-conductor" src="./images/conductor.png" alt="꼬마 지휘자" />
+          <div class="r-card">
+            <div class="r-song" data-r="song"></div>
+            <h2 data-r="title">공연 완료!</h2>
+            <div class="r-stars"><span class="r-star">★</span><span class="r-star">★</span><span class="r-star">★</span></div>
+            <div class="r-score"><span>총점</span><b data-r="score">0</b></div>
+            <dl class="r-grid">
+              <div><dt>PERFECT</dt><dd class="perfect" data-r="perfect">0</dd></div>
+              <div><dt>GOOD</dt><dd class="good" data-r="good">0</dd></div>
+              <div><dt>MISS</dt><dd class="miss" data-r="miss">0</dd></div>
+              <div><dt>최대 콤보</dt><dd data-r="combo">0</dd></div>
+              <div><dt>정확도</dt><dd data-r="acc">0%</dd></div>
+            </dl>
+            <div class="r-actions">
+              <button class="primary" id="btnRetry">다시 하기</button>
+              <button id="btnSelect">다른 곡 고르기</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="start-overlay" id="startOverlay">
+        <div class="start-card">
+          <h1>꼬마 지휘자</h1>
+          <p class="tagline">화살표를 보고, 손으로 지휘하고, 오케스트라를 완성하라!</p>
+          <p>웹캠 앞에서 오른손으로 지휘해요.</p>
+          <button id="btnStart" class="primary">카메라 켜고 시작</button>
+          <button id="btnMouse" class="ghost">웹캠 없이 마우스로 시험</button>
+          <p class="error" id="startError" hidden></p>
+          <p class="note" id="framedNote" hidden>이 미리보기 화면에서는 브라우저 보안 때문에 카메라를 쓸 수 없어요. 마우스로 게임을 시험할 수 있고, 실제 웹캠은 내려받은 실행용 버전(시작하기.bat)에서 동작해요.</p>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
